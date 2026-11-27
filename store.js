@@ -14,12 +14,12 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
 };
-let cat = { products: [], stock: {}, rate: 0, settings: {} };
+let cat = { products: [], stock: {}, rate: 0, settings: {}, store: {} };
 let cart = store.get('plastika-cart', {});
 const ui = { cat: '', q: '', loading: true, error: false };
 
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
-const phone = () => cat.settings.phone || '0992246408';
+const phone = () => cat.store.phone || cat.settings.phone || '0992246408';
 const waNum = p => { const d = String(p || '').replace(/\D/g, ''); return d.startsWith('963') ? d : d.startsWith('0') ? '963' + d.slice(1) : d; };
 const lira = () => cat.settings.currency2 || 'ل.س';
 const usd = () => cat.settings.currency || '$';
@@ -28,6 +28,8 @@ const step = () => +cat.settings.roundStep || 10;
 const sypOf = v => (cat.rate ? Math.round(v * cat.rate / step()) * step() : null);
 const priceHtml = v => { const s = sypOf(v); return s != null ? `<b class="num">${num(s)} ${esc(lira())}</b><small class="num">${num(v)} ${esc(usd())}</small>` : `<b class="num">${num(v)} ${esc(usd())}</b>`; };
 const byId = id => cat.products.find(p => p.id === id);
+// Every photo of a product, the main one first.
+const photos = p => [...new Set([p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean))];
 const avail = p => (p.track === false ? null : (cat.stock && cat.stock[p.id] > 0));
 
 async function call(path, opts = {}) {
@@ -40,7 +42,8 @@ async function loadCatalog() {
   ui.loading = true; ui.error = false; render();
   try {
     const c = await call('/rest/v1/rpc/store_catalog', { method: 'POST', body: '{}' });
-    cat = { products: c.products || [], stock: c.stock || {}, rate: +c.rate || 0, settings: c.settings || {} };
+    cat = { products: c.products || [], stock: c.stock || {}, rate: +c.rate || 0, settings: c.settings || {}, store: c.store || {} };
+    showStore();
     // Drop cart items that are no longer for sale.
     Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; });
     store.set('plastika-cart', cart);
@@ -56,11 +59,21 @@ function stepper(id, cls = 'step') {
     : `<button class="add" data-act="inc" data-id="${esc(id)}">أضف للسلة</button>`;
 }
 function pic(p) {
-  return p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph"><img src="icon-192.png" alt=""></div>`;
+  const u = photos(p)[0];
+  return u ? `<img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph"><img src="icon-192.png" alt=""></div>`;
+}
+// The texts the partners set from the admin page; the built-in ones stay when nothing is set.
+function showStore() {
+  const S = cat.store;
+  if (S.title) $('#heroTitle').textContent = S.title;
+  if (S.subtitle) $('#heroSub').textContent = S.subtitle;
+  if (Array.isArray(S.tags) && S.tags.length) $('#heroTags').innerHTML = S.tags.map(t => `<span>${esc(t)}</span>`).join('');
+  $('#notice').hidden = !S.notice;
+  $('#notice').textContent = S.notice || '';
 }
 function badge(p) {
   const a = avail(p);
-  return a == null ? '' : a ? '<span class="badge">متوفر</span>' : '<span class="badge order">حسب الطلب</span>';
+  return (p.featured ? '<span class="badge star">مميز</span>' : '') + (a == null ? '' : a ? '<span class="badge">متوفر</span>' : '<span class="badge order">حسب الطلب</span>');
 }
 
 function render() {
@@ -113,7 +126,9 @@ function openProduct(id) {
   const p = byId(id);
   if (!p) return;
   const a = avail(p);
-  modal(esc(p.name), `${p.image ? `<img class="dimg" src="${esc(p.image)}" alt="${esc(p.name)}">` : ''}
+  const ph = photos(p);
+  modal(esc(p.name), `${ph.length ? `<img class="dimg" id="dimg" src="${esc(ph[0])}" alt="${esc(p.name)}">` : ''}
+    ${ph.length > 1 ? `<div class="thumbs">${ph.map((u, i) => `<button class="${i ? '' : 'on'}" data-act="photo" data-u="${esc(u)}" aria-label="صورة ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
     <div class="price" style="margin-bottom:8px">${priceHtml(p.price)}</div>
     ${a == null ? '' : `<p class="hint">${a ? 'متوفر وجاهز للتسليم' : 'يُطبع حسب الطلب، منتواصل معك بموعد التسليم'}</p>`}
     ${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}
@@ -168,9 +183,10 @@ const A = {
   openCart: () => openCart(),
   close: () => dlg.close(),
   cat: d => { ui.cat = d.c; render(); },
-  retry: () => loadCatalog()
+  retry: () => loadCatalog(),
+  photo: (d, el) => { $('#dimg').src = d.u; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); }
 };
-document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) A[el.dataset.act](el.dataset); });
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) A[el.dataset.act](el.dataset, el); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'of') sendOrder(e.target); });
 $('#q').addEventListener('input', e => { ui.q = e.target.value; render(); });

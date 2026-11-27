@@ -104,3 +104,10 @@ label.f textarea { min-height: 70px; resize: vertical; }
 
 #toast { position: fixed; inset: auto 16px calc(90px + env(safe-area-inset-bottom)) 16px; margin-inline: auto; max-width: 420px; background: var(--text); color: var(--bg); padding: 11px 14px; border-radius: 12px; text-align: center; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
 #toast.on { opacity: 1; }
+
+.notice-bar { background: var(--orange); color: var(--orange-ink); text-align: center; font-weight: 800; padding: 8px 16px; }
+.badge.star { inset-inline-start: auto; inset-inline-end: 8px; color: #f2c230; }
+.thumbs { display: flex; gap: 8px; overflow-x: auto; margin: -4px 0 12px; scrollbar-width: none; }
+.thumbs button { flex: none; width: 64px; height: 64px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: var(--surface2); cursor: pointer; }
+.thumbs button.on { border-color: var(--orange); }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; }

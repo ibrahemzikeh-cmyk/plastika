@@ -1,0 +1,70 @@
+/* Admin page, on top of store.css. */
+body.admin { padding-bottom: 40px; }
+select { font: inherit; color: inherit; }
+.top-btns { display: flex; gap: 8px; }
+.top-btns .btn { min-height: 42px; padding: 0 14px; }
+.tabs { display: flex; gap: 6px; padding-top: 12px; padding-bottom: 4px; overflow-x: auto; position: sticky; top: 64px; z-index: 10; background: var(--bg); }
+.tab { flex: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; }
+.tab.on { background: var(--orange); color: var(--orange-ink); border-color: var(--orange); }
+.dot { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: #fb7185; color: #fff; font-size: .75rem; padding: 0 5px; }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 10px; }
+.head h1 { margin: 0; font-size: 1.4rem; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+.panel h2 { margin: 0 0 8px; font-size: 1.08rem; }
+.login { max-width: 420px; margin: 40px auto; }
+.login h1 { margin: 0 0 4px; }
+.notice { background: rgba(255, 138, 31, .12); border: 1px solid rgba(255, 138, 31, .4); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.filters { margin-bottom: 8px; }
+.filters input { width: 100%; min-height: 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 16px; }
+.plist { display: flex; flex-direction: column; gap: 10px; }
+.prow { display: flex; align-items: stretch; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.prow.off { opacity: .62; }
+.pmain { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; padding: 8px; border: 0; background: none; text-align: start; cursor: pointer; }
+.pmain img, .noimg { width: 72px; height: 72px; flex: none; border-radius: 10px; object-fit: cover; background: var(--surface2); }
+.noimg { display: grid; place-items: center; font-size: .72rem; color: var(--muted); }
+.pinfo { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pinfo b { overflow-wrap: anywhere; }
+.pinfo small { color: var(--muted); font-size: .82rem; }
+.pprice { color: var(--orange); font-weight: 800; }
+.pprice small { color: var(--muted); font-weight: 600; }
+.ptags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { display: inline-block; font-size: .72rem; font-weight: 700; border-radius: 99px; padding: 1px 9px; border: 1px solid var(--line); background: var(--surface2); }
+.tag.gold { color: #f2c230; border-color: rgba(242, 194, 48, .5); }
+.tag.warn { color: #fb7185; border-color: rgba(251, 113, 133, .5); }
+.switch { flex: none; width: 76px; border: 0; border-inline-start: 1px solid var(--line); background: var(--surface2); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.switch span { width: 42px; height: 24px; border-radius: 12px; background: var(--line); position: relative; transition: background .15s; }
+.switch span::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s; }
+.switch.on span { background: var(--green); }
+.switch.on span::after { inset-inline-start: 21px; }
+.switch small { font-size: .75rem; color: var(--muted); font-weight: 700; }
+.switch:disabled { opacity: .5; }
+.order small { display: block; color: var(--muted); }
+.orow { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.orow > b { color: var(--orange); white-space: nowrap; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.btns .btn { min-height: 42px; }
+.btn.danger { color: #fb7185; }
+.grid2, .grid3 { display: grid; gap: 10px; align-items: end; }
+.grid2 { grid-template-columns: 1fr auto; }
+.grid3 { grid-template-columns: 1fr 1fr; }
+.grid3 label:last-child { grid-column: 1 / -1; }
+@media (min-width: 560px) { .grid3 { grid-template-columns: 1fr 1fr 1fr; } .grid3 label:last-child { grid-column: auto; } }
+.grid2 .btn { margin-bottom: 10px; }
+#pf .grid2 { grid-template-columns: 1fr 1fr; }
+label.f select { display: block; width: 100%; margin-top: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 48px; font-size: 16px; }
+label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+label.check input { width: 20px; height: 20px; accent-color: var(--orange); }
+.photos-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 6px 0 8px; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.photos .hint { grid-column: 1 / -1; margin: 0; }
+.ph-item { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--surface2); }
+.ph-item img { width: 100%; height: 100%; object-fit: cover; }
+.ph-item.busy { display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
+.ph-item .tag { position: absolute; bottom: 6px; inset-inline-start: 6px; background: rgba(11, 11, 13, .85); }
+.ph-item button { position: absolute; bottom: 6px; inset-inline-start: 6px; border: 0; border-radius: 99px; background: rgba(11, 11, 13, .85); color: var(--text); font-size: .72rem; font-weight: 700; padding: 3px 9px; cursor: pointer; }
+.ph-item .rm { top: 6px; bottom: auto; inset-inline-start: auto; inset-inline-end: 6px; width: 30px; height: 30px; padding: 0; font-size: 1.1rem; color: #fb7185; }
+.df { display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--surface); }
+.df .btn { flex: 1; }
+.df .btn:disabled { opacity: .6; }
+/* Cairo draws Arabic-Indic digits; typed numbers stay in western digits like the rest of the prices. */
+input[dir="ltr"] { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
