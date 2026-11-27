@@ -56,7 +56,7 @@ async function api(path, opts = {}, retried = false) {
 const ver = {}; // key -> version on the server, so every save is newer than what it replaces
 let db = { products: [], rates: [], settings: {}, store: { ...STORE_DEFAULTS }, stock: {} };
 let orders = null;
-const ui = { tab: 'products', q: '', filter: 'all', loading: false, error: '' };
+const ui = { tab: 'products', q: '', filter: 'all', ofilter: 'new', loading: false, error: '' };
 
 async function rows(prefix) {
   const out = [];
@@ -101,100 +101,142 @@ const sypTxt = v => { const x = toSyp(v); return x == null ? '' : `${num(x)} ${l
 const photos = p => [...new Set([p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean))];
 
 // ---------- views ----------
-const TABS = [['products', 'المنتجات'], ['orders', 'الطلبات'], ['store', 'إعدادات المتجر']];
+const I = {
+  box: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>',
+  cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.2 11.2a1.5 1.5 0 001.5 1.2h8.6a1.5 1.5 0 001.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17.5" cy="20" r="1.2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-2 3.4-.2-.1a1.7 1.7 0 00-2 .4 1.7 1.7 0 00-.6 1.3H11a1.7 1.7 0 00-.6-1.3 1.7 1.7 0 00-2-.4l-.2.1-2-3.4.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1V10a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1 2-3.4.2.1a1.7 1.7 0 002-.4A1.7 1.7 0 0011 2h4a1.7 1.7 0 00.6 1.3 1.7 1.7 0 002 .4l.2-.1 2 3.4-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.5 1v4a1.7 1.7 0 00-1.5 1z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  photo: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>',
+  tag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg>',
+  out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l-5-5 5-5M5 12h11"/></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  money: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  store: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M10 20v-5h4v5"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'
+};
+const TABS = [['products', 'المنتجات', 'box'], ['orders', 'الطلبات', 'cart'], ['store', 'إعدادات المتجر', 'gear']];
+const newOrders = () => (orders || []).filter(o => o.status === 'new').length;
+const brand = `<a class="brand" href="admin.html"><img src="icon-192.png" alt="شعار بلاستيكة" width="40" height="40"><span><b>بلاستيكة</b><small>ADMIN</small></span></a>`;
 function render() {
-  $('#topBtns').innerHTML = signedIn() ? `<a class="btn" href="./" target="_blank" rel="noopener">فتح المتجر</a>` : '';
-  $('#tabs').innerHTML = signedIn() ? TABS.map(([k, t]) => `<button class="tab ${ui.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${t}${k === 'orders' && orders && orders.some(o => o.status === 'new') ? ` <span class="dot num">${orders.filter(o => o.status === 'new').length}</span>` : ''}</button>`).join('') : '';
-  $('#view').innerHTML = !signedIn() ? loginView() : ui.loading && !db.products.length ? '<div class="state">جاري التحميل...</div>' : ui.error ? `<div class="state"><p>${esc(ui.error)}</p><button class="btn pri" data-act="reload">إعادة المحاولة</button></div>` : V[ui.tab]();
+  const inn = signedIn(), n = newOrders();
+  const dot = k => (k === 'orders' && n ? `<span class="dot num">${n}</span>` : '');
+  $('#side').innerHTML = inn ? `${brand}${TABS.map(([k, t, i]) => `<button class="nav ${ui.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${I[i]}${t}${dot(k)}</button>`).join('')}
+    <div class="side-foot"><a class="nav" href="./" target="_blank" rel="noopener">${I.ext}فتح المتجر</a><button class="nav" data-act="logout">${I.out}تسجيل الخروج</button>
+    <div class="who"><i>${esc((s.email || '?')[0].toUpperCase())}</i><span class="num">${esc(s.email || '')}</span></div></div>` : '';
+  $('#mtop').innerHTML = `${brand}${inn ? `<a class="icon-btn" href="./" target="_blank" rel="noopener" aria-label="فتح المتجر">${I.ext}</a>` : ''}`;
+  $('#btab').hidden = !inn;
+  $('#btab').innerHTML = TABS.map(([k, t, i]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${I[i]}${t.replace('إعدادات المتجر', 'الإعدادات')}${dot(k)}</button>`).join('');
+  $('#view').innerHTML = !inn ? loginView() : ui.loading && !db.products.length ? '<div class="state">جاري التحميل...</div>' : ui.error ? `<div class="state"><p>${esc(ui.error)}</p><button class="btn pri" data-act="reload">إعادة المحاولة</button></div>` : V[ui.tab]();
 }
 
 function loginView() {
-  return `<form id="loginf" class="panel login"><h1>إدارة المتجر</h1><p class="hint">سجّل الدخول بنفس بريد وكلمة مرور برنامج الحسابات.</p>
-  <label class="f">البريد الإلكتروني<input name="email" type="email" dir="ltr" autocomplete="username" required></label>
+  return `<div class="login-w"><div class="login"><img src="icon-192.png" alt=""><h1>إدارة المتجر</h1><p class="hint">سجّل الدخول بنفس بريد وكلمة مرور برنامج الحسابات.</p>
+  <form id="loginf"><label class="f">البريد الإلكتروني<input name="email" type="email" dir="ltr" autocomplete="username" required></label>
   <label class="f">كلمة المرور<input name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
-  <p class="err" id="lerr"></p><button class="btn pri block" id="lbtn">تسجيل الدخول</button></form>`;
+  <p class="err" id="lerr"></p><button class="btn pri block lg" id="lbtn">تسجيل الدخول</button></form></div></div>`;
 }
 
+const FILTERS = { all: () => true, in: p => p.inStore, out: p => !p.inStore, nophoto: p => !photos(p).length, noprice: p => !(+p.retail > 0) };
 const V = {
   products() {
-    const q = ui.q.trim().toLowerCase();
-    const shown = db.products.filter(p => p.inStore).length;
-    const list = db.products
-      .filter(p => (ui.filter === 'all' || (ui.filter === 'in') === !!p.inStore) && (!q || (p.name + ' ' + (p.category || '')).toLowerCase().includes(q)))
+    const q = ui.q.trim().toLowerCase(), P = db.products;
+    const shown = P.filter(FILTERS.in).length, noPh = P.filter(FILTERS.nophoto).length, noPr = P.filter(FILTERS.noprice).length;
+    const list = P.filter(p => (FILTERS[ui.filter] || FILTERS.all)(p) && (!q || (p.name + ' ' + (p.category || '')).toLowerCase().includes(q)))
       .sort((a, b) => (b.inStore ? 1 : 0) - (a.inStore ? 1 : 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
-    return `<div class="head"><div><h1>المنتجات</h1><span class="hint"><span class="num">${shown}</span> ظاهر بالمتجر من أصل <span class="num">${db.products.length}</span></span></div><button class="btn pri" data-act="edit">+ منتج جديد</button></div>
-    ${rate() ? '' : '<div class="notice">ما في سعر صرف مسجل، فالأسعار بالمتجر رح تطلع بالدولار. حطه من «إعدادات المتجر».</div>'}
-    <div class="filters"><input id="aq" type="search" placeholder="ابحث عن منتج..." value="${esc(ui.q)}" aria-label="بحث">
-    <div class="chips">${[['all', 'الكل'], ['in', 'ظاهر بالمتجر'], ['out', 'مخفي']].map(([k, t]) => `<button class="chip ${ui.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${t}</button>`).join('')}</div></div>
-    <div class="plist">${list.map(p => { const ph = photos(p)[0], st = db.stock[p.id];
-      return `<div class="prow ${p.inStore ? '' : 'off'}"><button class="pmain" data-act="edit" data-id="${esc(p.id)}">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy">` : '<span class="noimg">بلا صورة</span>'}
-      <span class="pinfo"><b>${esc(p.name)}</b><small>${esc(p.category || '')}${p.track !== false && st != null ? ` · المخزون <span class="num">${num(st)}</span>` : ''}</small>
-      <span class="pprice"><span class="num">${num(p.retail)} ${esc(usd())}</span>${rate() ? ` <small class="num">${esc(sypTxt(+p.retail || 0))}</small>` : ''}</span>
-      <span class="ptags">${p.featured ? '<span class="tag gold">مميز</span>' : ''}${photos(p).length ? '' : '<span class="tag warn">بدها صورة</span>'}${+p.retail > 0 ? '' : '<span class="tag warn">بلا سعر</span>'}</span></span></button>
-      <button class="switch ${p.inStore ? 'on' : ''}" data-act="toggle" data-id="${esc(p.id)}" aria-pressed="${!!p.inStore}" aria-label="${p.inStore ? 'إخفاء من المتجر' : 'إظهار بالمتجر'}"><span></span><small>${p.inStore ? 'ظاهر' : 'مخفي'}</small></button></div>`; }).join('') || '<div class="state">ما في منتجات</div>'}</div>`;
+    const stat = (f, cls, icon, val, label) => `<button class="stat ${cls} ${ui.filter === f ? 'on' : ''}" data-act="filter" data-f="${f}"><span>${icon}</span><div><b class="num">${val}</b><small>${label}</small></div></button>`;
+    return `<div class="ph"><div><h1>المنتجات</h1><p>كل اللي بتعدّله هون بيطلع بالمتجر وببرنامج الحسابات.</p></div><button class="btn pri" data-act="edit">${I.plus}منتج جديد</button></div>
+    <div class="stats">${stat('in', 'good', I.eye, `${shown}<small> / ${P.length}</small>`, 'ظاهر بالمتجر')}${stat('nophoto', noPh ? 'warn' : '', I.photo, noPh, 'بدها صور')}${stat('noprice', noPr ? 'warn' : '', I.tag, noPr, 'بلا سعر')}
+    <button class="stat ${newOrders() ? 'warn' : ''}" data-act="tab" data-t="orders"><span>${I.cart}</span><div><b class="num">${newOrders()}</b><small>طلبات جديدة</small></div></button></div>
+    ${rate() ? '' : `<div class="notice">${I.info}<span>ما في سعر صرف، فالأسعار بالمتجر رح تطلع بالدولار. <a data-act="tab" data-t="store">حطه من الإعدادات</a></span></div>`}
+    <div class="bar2"><label class="search">${I.search}<input id="aq" type="search" placeholder="ابحث عن منتج..." value="${esc(ui.q)}" aria-label="بحث"></label>
+    <div class="seg">${[['all', 'الكل'], ['in', 'ظاهر'], ['out', 'مخفي'], ['nophoto', 'بلا صور'], ['noprice', 'بلا سعر']].map(([k, t]) => `<button class="${ui.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${t}</button>`).join('')}</div></div>
+    <div class="pgrid">${list.map(p => { const ph = photos(p), st = db.stock[p.id];
+      return `<article class="pcard ${p.inStore ? '' : 'off'}">
+      <button class="pimg" data-act="edit" data-id="${esc(p.id)}" aria-label="تعديل ${esc(p.name)}">${ph[0] ? `<img src="${esc(ph[0])}" alt="" loading="lazy">` : `<span class="noimg">${I.photo}بلا صورة</span>`}
+      <span class="badges"><span>${p.track !== false && st != null ? `<span class="badge ${st > 0 ? '' : 'order'}">المخزون <span class="num">${num(st)}</span></span>` : ''}</span>${p.featured ? '<span class="badge star">مميز</span>' : ''}</span>
+      ${ph.length > 1 ? `<span class="cnt">${I.photo}<span class="num">${ph.length}</span></span>` : ''}</button>
+      <button class="pbody" data-act="edit" data-id="${esc(p.id)}"><small>${esc(p.category || '')}</small><b>${esc(p.name)}</b>
+      <span class="pp num">${+p.retail > 0 ? `${rate() ? esc(sypTxt(+p.retail)) : `${num(p.retail)} ${esc(usd())}`}${rate() ? `<small>${num(p.retail)} ${esc(usd())}</small>` : ''}` : '<span class="tag warn">بلا سعر</span>'}</span></button>
+      ${ph.length ? '' : '<div class="warns"><span class="tag warn">بدها صورة</span></div>'}
+      <div class="pfoot"><button class="sw ${p.inStore ? 'on' : ''}" data-act="toggle" data-id="${esc(p.id)}" aria-pressed="${!!p.inStore}"><span></span>${p.inStore ? 'ظاهر' : 'مخفي'}</button>
+      <button class="editb" data-act="edit" data-id="${esc(p.id)}" aria-label="تعديل">${I.edit}</button></div></article>`; }).join('') || '<div class="state">ما في منتجات هون</div>'}</div>`;
   },
 
   orders() {
     if (!orders) { loadOrders(); return '<div class="state">جاري تحميل الطلبات...</div>'; }
-    const st = { new: ['جديد', 'warn'], done: ['تمّ', ''], cancelled: ['ملغي', ''] };
-    const list = [...orders].sort((a, b) => (a.status === 'new' ? 0 : 1) - (b.status === 'new' ? 0 : 1));
-    return `<div class="head"><h1>طلبات المتجر</h1><button class="btn" data-act="ordersRefresh">تحديث</button></div>
-    <p class="hint">لتحويل طلب لفاتورة افتحه من «طلبات المتجر» ببرنامج الحسابات.</p>
-    <div class="plist">${list.map(o => `<div class="panel order"><div class="orow"><div><b>${esc(o.name)}</b> <span class="tag ${(st[o.status] || st.new)[1]}">${(st[o.status] || st.new)[0]}</span>
-      <small class="num">${esc(o.phone)} · ${esc(new Date(o.created_at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }))}</small>${o.address ? `<small>${esc(o.address)}</small>` : ''}${o.note ? `<small>ملاحظة: ${esc(o.note)}</small>` : ''}</div>
-      <b class="num">${o.total_syp ? `${num(o.total_syp)} ${esc(lira())}` : `${num(o.total_usd)} ${esc(usd())}`}</b></div>
-      <small>${(o.items || []).map(i => `${esc(i.name)} × <span class="num">${num(i.qty)}</span>`).join('، ')}</small>
-      <div class="btns"><a class="btn wa" href="https://wa.me/${waNum(o.phone)}" target="_blank" rel="noopener">واتساب الزبون</a>${o.status === 'new' ? `<button class="btn" data-act="orderStatus" data-s="done" data-id="${esc(o.id)}">تمّ</button><button class="btn danger" data-act="orderStatus" data-s="cancelled" data-id="${esc(o.id)}">إلغاء</button>` : `<button class="btn" data-act="orderStatus" data-s="new" data-id="${esc(o.id)}">إرجاع لجديد</button>`}</div></div>`).join('') || '<div class="state">ما في طلبات لسا</div>'}</div>`;
+    const st = { new: ['جديد', 'star'], done: ['تمّ', ''], cancelled: ['ملغي', 'order'] };
+    const list = orders.filter(o => ui.ofilter !== 'new' || o.status === 'new');
+    return `<div class="ph"><div><h1>الطلبات</h1><p>لتحويل طلب لفاتورة افتحه من «طلبات المتجر» ببرنامج الحسابات.</p></div><button class="btn" data-act="ordersRefresh">تحديث</button></div>
+    <div class="bar2"><div class="seg"><button class="${ui.ofilter === 'new' ? 'on' : ''}" data-act="ofilter" data-f="new">الجديدة <span class="num">(${newOrders()})</span></button><button class="${ui.ofilter !== 'new' ? 'on' : ''}" data-act="ofilter" data-f="all">الكل <span class="num">(${orders.length})</span></button></div></div>
+    <div class="olist">${list.map(o => { const S = st[o.status] || st.new;
+      return `<div class="ocard ${esc(o.status)}"><div class="ohead"><div><b>${esc(o.name)}</b> <span class="badge ${S[1]}">${S[0]}</span></div><span class="tot num">${o.total_syp ? `${num(o.total_syp)} ${esc(lira())}` : `${num(o.total_usd)} ${esc(usd())}`}</span></div>
+      <div class="ometa"><span class="num">${esc(o.phone)}</span><span class="num">${esc(new Date(o.created_at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }))}</span>${o.address ? `<span>${esc(o.address)}</span>` : ''}</div>
+      <div class="oitems">${(o.items || []).map(i => `<div><span>${esc(i.name)}</span><span class="num">× ${num(i.qty)}</span></div>`).join('')}</div>
+      ${o.note ? `<p class="onote">ملاحظة: ${esc(o.note)}</p>` : ''}
+      <div class="btns"><a class="btn wa" href="https://wa.me/${waNum(o.phone)}" target="_blank" rel="noopener">واتساب الزبون</a>${o.status === 'new' ? `<button class="btn" data-act="orderStatus" data-s="done" data-id="${esc(o.id)}">تمّ</button><button class="btn danger" data-act="orderStatus" data-s="cancelled" data-id="${esc(o.id)}">إلغاء</button>` : `<button class="btn" data-act="orderStatus" data-s="new" data-id="${esc(o.id)}">إرجاع لجديد</button>`}</div></div>`; }).join('') || `<div class="state">${ui.ofilter === 'new' ? 'ما في طلبات جديدة' : 'ما في طلبات لسا'}</div>`}</div>`;
   },
 
   store() {
     const S = db.store, r = rate(), last = [...db.rates].sort((a, b) => b.date.localeCompare(a.date))[0];
-    return `<div class="head"><h1>إعدادات المتجر</h1></div>
-    <form id="ratef" class="panel"><h2>سعر الصرف</h2><p class="hint">${last ? `آخر سعر: <b class="num">1 ${esc(usd())} = ${num(last.rate)} ${esc(lira())}</b> بتاريخ <span class="num">${esc(last.date)}</span>` : 'ما في سعر مسجل'}. هاد نفس سعر برنامج الحسابات، وبيتحدث هونيك كمان.</p>
-    <div class="grid2"><label class="f">سعر 1 ${esc(usd())} بالليرة اليوم<input name="rate" type="number" lang="en" step="any" inputmode="decimal" value="${r || ''}" dir="ltr"></label><button class="btn pri">حفظ السعر</button></div></form>
-    <form id="storef" class="panel"><h2>واجهة المتجر</h2>
+    return `<div class="ph"><div><h1>إعدادات المتجر</h1><p>سعر الصرف ونصوص واجهة المتجر.</p></div></div>
+    <div class="cols"><div>
+    <form id="ratef" class="panel"><h2>${I.money}سعر الصرف</h2><p class="hint">نفس سعر برنامج الحسابات، وبيتحدث هونيك كمان.</p>
+    ${last ? `<div class="rate-big"><b class="num">${num(last.rate)}</b><span>${esc(lira())} لكل 1 ${esc(usd())} · <span class="num">${esc(last.date)}</span></span></div>` : ''}
+    <div class="row2"><label class="f">سعر اليوم<input name="rate" type="number" lang="en" step="any" inputmode="decimal" value="${r || ''}" dir="ltr"></label><button class="btn pri">حفظ السعر</button></div></form>
+    <form id="storef" class="panel"><h2>${I.store}واجهة المتجر</h2><p class="hint">الشي اللي بيشوفه الزبون أول ما يفتح المتجر.</p>
     <label class="f">العنوان الكبير<input name="title" maxlength="80" value="${esc(S.title)}"></label>
     <label class="f">الجملة تحت العنوان<textarea name="subtitle" maxlength="300">${esc(S.subtitle)}</textarea></label>
-    <label class="f">الميزات (كل وحدة بسطر)<textarea name="tags" maxlength="400">${esc((S.tags || []).join('\n'))}</textarea></label>
-    <label class="f">إعلان بأعلى المتجر (اختياري، متل «خصم 10% لآخر الشهر»)<input name="notice" maxlength="160" value="${esc(S.notice)}"></label>
+    <label class="f">الميزات (كل وحدة بسطر، أحسن شي 4)<textarea name="tags" maxlength="400">${esc((S.tags || []).join('\n'))}</textarea></label>
+    <label class="f">إعلان بأعلى المتجر (اختياري)<input name="notice" maxlength="160" placeholder="متل: خصم 10% لآخر الشهر" value="${esc(S.notice)}"></label>
     <label class="f">رقم واتساب الطلبات<input name="phone" type="tel" dir="ltr" maxlength="20" placeholder="${esc(db.settings.phone || '0992246408')}" value="${esc(S.phone)}"></label>
     <p class="hint">إذا تركت الرقم فاضي بيستعمل رقم الشركة من برنامج الحسابات.</p>
-    <button class="btn pri block">حفظ</button></form>
-    <div class="panel"><h2>الحساب</h2><p class="hint">مسجّل الدخول باسم <span class="num">${esc(s.email || '')}</span></p><button class="btn" data-act="logout">تسجيل الخروج</button></div>`;
+    <button class="btn pri block">حفظ التغييرات</button></form></div>
+    <div class="sticky"><div class="panel"><p class="pv-cap">${I.eye}هيك بتطلع بالمتجر</p><div class="prev" id="prev">${previewHtml(S)}</div></div></div></div>`;
   }
 };
+function previewHtml(S) {
+  const tags = (Array.isArray(S.tags) ? S.tags : String(S.tags || '').split('\n')).map(t => t.trim()).filter(Boolean).slice(0, 4);
+  return `${S.notice ? `<div class="pv-notice">${esc(S.notice)}</div>` : ''}<div class="pv-hero"><span class="eyebrow">PLASTIKA · 3D PRINTING</span><h3>${esc(S.title || STORE_DEFAULTS.title)}</h3><p>${esc(S.subtitle || STORE_DEFAULTS.subtitle)}</p><div class="pv-tags">${(tags.length ? tags : STORE_DEFAULTS.tags).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>`;
+}
 const waNum = p => { const d = String(p || '').replace(/\D/g, ''); return d.startsWith('963') ? d : d.startsWith('0') ? '963' + d.slice(1) : d; };
 
 // ---------- product editor ----------
 let ed = null; // the product open in the editor: { id, images, uploading }
+const opt = (name, title, sub, on) => `<label class="opt"><span><b>${title}</b><small>${sub}</small></span><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span class="sw"><span></span></span></label>`;
 function edit(id) {
   const p = id ? db.products.find(x => x.id === id) : null;
   ed = { id: p ? p.id : '', images: p ? photos(p) : [], uploading: 0 };
-  const opt = (list, v) => list.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
+  const sel = (list, v) => list.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
   dlg.innerHTML = `<form id="pf" novalidate><div class="dh"><h2>${p ? 'تعديل منتج' : 'منتج جديد'}</h2><button type="button" class="x" data-act="close" aria-label="إغلاق">×</button></div><div class="db">
+  <div class="sec"><h3>${I.info}المعلومات</h3>
   <label class="f">اسم المنتج<input name="name" required maxlength="120" value="${esc(p ? p.name : '')}"></label>
-  <div class="grid2"><label class="f">التصنيف<select name="category">${opt(CATS, p ? p.category : CATS[0])}</select></label><label class="f">الوحدة<select name="unit">${opt(UNITS, p ? p.unit : UNITS[0])}</select></label></div>
-  <div class="grid3"><label class="f">سعر المفرق (بالمتجر)<input name="retail" type="number" lang="en" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? r2(p.retail) : ''}"></label>
-  <label class="f">سعر الجملة<input name="wholesale" type="number" lang="en" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? r2(p.wholesale) : ''}"></label>
-  <label class="f">العملة<select name="cur"><option value="usd">دولار ${esc(usd())}</option>${rate() ? `<option value="syp">ليرة ${esc(lira())}</option>` : ''}</select></label></div>
-  <p class="hint" id="pprev"></p>
-  <label class="f">الوصف بالمتجر (اختياري)<textarea name="storeDesc" maxlength="800">${esc(p ? p.storeDesc : '')}</textarea></label>
-  <div class="photos-h"><b>الصور</b><small class="hint">أول صورة هي اللي بتطلع على بطاقة المنتج</small></div>
+  <div class="g2"><label class="f">التصنيف<select name="category">${sel(CATS, p ? p.category : CATS[0])}</select></label><label class="f">الوحدة<select name="unit">${sel(UNITS, p ? p.unit : UNITS[0])}</select></label></div>
+  <label class="f">الوصف بالمتجر (اختياري)<textarea name="storeDesc" maxlength="800" placeholder="الخامة، القياس، الألوان المتوفرة...">${esc(p ? p.storeDesc : '')}</textarea></label></div>
+  <div class="sec"><h3>${I.tag}السعر</h3>
+  <div class="g3"><label class="f">العملة<select name="cur"><option value="usd">دولار ${esc(usd())}</option>${rate() ? `<option value="syp">ليرة ${esc(lira())}</option>` : ''}</select></label>
+  <label class="f">سعر المفرق<input name="retail" type="number" lang="en" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? r2(p.retail) : ''}"></label>
+  <label class="f">سعر الجملة<input name="wholesale" type="number" lang="en" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? r2(p.wholesale) : ''}"></label></div>
+  <p class="pprev" id="pprev"></p></div>
+  <div class="sec"><h3>${I.photo}الصور <small class="hint">· أول صورة هي الرئيسية</small></h3>
   <div class="photos" id="photos"></div>
-  <label class="btn block">+ إضافة صور<input type="file" id="pfiles" accept="image/*" multiple hidden></label>
-  <label class="check"><input type="checkbox" name="inStore" ${!p || p.inStore ? 'checked' : ''}> يظهر بالمتجر</label>
-  <label class="check"><input type="checkbox" name="featured" ${p && p.featured ? 'checked' : ''}> منتج مميز (بيطلع أول شي بالمتجر)</label>
-  <label class="check"><input type="checkbox" name="track" ${!p || p.track !== false ? 'checked' : ''}> إلو مخزون (ألغِها للطباعة حسب الطلب والخدمات)</label>
-  ${p ? '' : '<p class="hint">المخزون والتكلفة بتنسجل من برنامج الحسابات (مشتريات أو طباعة/إنتاج).</p>'}
+  <label class="drop" id="drop">${I.upload}<b>اضغط لتختار صور</b><span>أو اسحبهن لهون · فيك تختار كذا صورة سوا</span><input type="file" id="pfiles" accept="image/*" multiple hidden></label></div>
+  <div class="sec"><h3>${I.eye}الظهور</h3>
+  ${opt('inStore', 'يظهر بالمتجر', 'الزباين بيشوفوه وبيقدروا يطلبوه', !p || p.inStore)}
+  ${opt('featured', 'منتج مميز', 'بيطلع أول شي وبشريط المميزة', p && p.featured)}
+  ${opt('track', 'إلو مخزون', 'ألغيه للطباعة حسب الطلب والخدمات', !p || p.track !== false)}
+  ${p ? '' : '<p class="hint">المخزون والتكلفة بتنسجل من برنامج الحسابات (مشتريات أو طباعة/إنتاج).</p>'}</div>
   <p class="err" id="perr"></p></div>
   <div class="df"><button class="btn pri" id="psave">حفظ</button><button type="button" class="btn" data-act="close">إلغاء</button></div></form>`;
   if (!dlg.open) dlg.showModal();
   drawPhotos(); preview();
 }
 function drawPhotos() {
-  $('#photos').innerHTML = ed.images.map((u, i) => `<div class="ph-item"><img src="${esc(u)}" alt="">${i === 0 ? '<span class="tag gold">الرئيسية</span>' : `<button type="button" data-act="mainPhoto" data-i="${i}">خليها رئيسية</button>`}<button type="button" class="rm" data-act="rmPhoto" data-i="${i}" aria-label="حذف الصورة">×</button></div>`).join('')
-    + Array.from({ length: ed.uploading }, () => '<div class="ph-item busy">جاري الرفع...</div>').join('')
-    || '<p class="hint">ما في صور لسا</p>';
+  $('#photos').innerHTML = ed.images.map((u, i) => `<div class="phi ${i ? '' : 'main'}"><img src="${esc(u)}" alt="">${i === 0 ? '<span class="tag">الرئيسية</span>' : `<button type="button" class="mk" data-act="mainPhoto" data-i="${i}">خليها رئيسية</button>`}<button type="button" class="rm" data-act="rmPhoto" data-i="${i}" aria-label="حذف الصورة">×</button></div>`).join('')
+    + Array.from({ length: ed.uploading }, () => '<div class="phi busy">جاري الرفع...</div>').join('');
 }
 function preview() {
   const f = $('#pf');
@@ -264,7 +306,8 @@ async function loadOrders() {
 const A = {
   tab(d) { ui.tab = d.t; render(); window.scrollTo(0, 0); },
   reload: () => load(),
-  filter(d) { ui.filter = d.f; render(); },
+  filter(d) { ui.filter = ui.filter === d.f && d.f !== 'all' ? 'all' : d.f; render(); },
+  ofilter(d) { ui.ofilter = d.f; render(); },
   edit(d) { edit(d.id); },
   close() { dlg.close(); },
   async toggle(d, el) {
@@ -298,6 +341,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'aq') { ui.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#aq'); n.focus(); n.setSelectionRange(pos, pos); }
   if (e.target.form && e.target.form.id === 'pf') preview();
+  if (e.target.form && e.target.form.id === 'storef') { const f = e.target.form; $('#prev').innerHTML = previewHtml({ title: f.title.value, subtitle: f.subtitle.value, tags: f.tags.value, notice: f.notice.value }); }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'pfiles' && e.target.files.length) { addPhotos([...e.target.files]); e.target.value = ''; }
@@ -315,6 +359,14 @@ document.addEventListener('change', e => {
   }
 });
 dlg.addEventListener('close', () => { ed = null; });
+// Photos can also be dragged onto the editor from the computer.
+['dragover', 'dragleave', 'drop'].forEach(t => dlg.addEventListener(t, e => {
+  const d = e.target.closest && e.target.closest('#drop');
+  if (!d) return;
+  e.preventDefault();
+  d.classList.toggle('over', t === 'dragover');
+  if (t === 'drop' && ed) addPhotos([...e.dataTransfer.files].filter(f => f.type.startsWith('image/')));
+}));
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
