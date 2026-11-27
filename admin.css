@@ -68,3 +68,5 @@ label.check input { width: 20px; height: 20px; accent-color: var(--orange); }
 .df .btn:disabled { opacity: .6; }
 /* Cairo draws Arabic-Indic digits; typed numbers stay in western digits like the rest of the prices. */
 input[dir="ltr"] { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+body.admin dialog { width: min(620px, calc(100vw - 24px)); }
+@media (max-width: 759px) { body.admin dialog { width: 100%; } }

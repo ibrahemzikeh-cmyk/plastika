@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>بلاستيكة | متجر الطباعة ثلاثية الأبعاد</title>
 <meta name="description" content="بلاستيكة: قطع ومجسمات مطبوعة بالطباعة ثلاثية الأبعاد، طابعات وفيلامنت. اطلب أونلاين والدفع عند الاستلام.">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#08080a">
 <meta property="og:title" content="بلاستيكة | متجر الطباعة ثلاثية الأبعاد">
 <meta property="og:description" content="قطع مطبوعة، طابعات وفيلامنت. اطلب أونلاين والدفع عند الاستلام.">
 <meta property="og:image" content="https://ibrahemzikeh-cmyk.github.io/plastika/logo.jpg">
@@ -14,46 +14,81 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="store.css">
 </head>
 <body>
+<div id="notice" class="notice-bar" hidden></div>
+
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="./"><img src="icon-192.png" alt="شعار بلاستيكة" width="44" height="44"><span><b>بلاستيكة</b><small>PLASTIKA</small></span></a>
-    <button class="cart-btn" data-act="openCart" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12zM6 6L5 2H2M9 20h.01M18 20h.01"/></svg><span id="cartCount" class="count" hidden>0</span></button>
+    <a class="brand" href="./"><img src="icon-192.png" alt="شعار بلاستيكة" width="42" height="42"><span><b>بلاستيكة</b><small>PLASTIKA</small></span></a>
+    <nav class="top-nav" aria-label="روابط">
+      <a href="#shop">المنتجات</a><a href="#custom">طباعة حسب الطلب</a><a href="#contact">تواصل معنا</a>
+    </nav>
+    <div class="top-act">
+      <a class="icon-btn wa-btn" id="topWa" href="https://wa.me/963992246408" target="_blank" rel="noopener" aria-label="راسلنا واتساب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1112 20.5a8.4 8.4 0 01-4.1-1.1z"/><path d="M9 8.6c.2-.5.5-.5.8-.5h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.6 1 1.4 1.8 2.5 2.3.2.1.4.1.5-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.2.3.4 0 .5-.2 1.2-.8 1.5-.6.3-1.5.5-3.5-.4-1.9-.9-3.4-2.8-3.8-3.6-.4-.9-.5-1.8-.2-2.6z" class="fill"/></svg></a>
+      <button class="icon-btn cart-btn" data-act="openCart" aria-label="السلة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.2 11.2a1.5 1.5 0 001.5 1.2h8.6a1.5 1.5 0 001.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17.5" cy="20" r="1.2"/></svg><span id="cartCount" class="count num" hidden>0</span></button>
+    </div>
   </div>
 </header>
 
-<div id="notice" class="notice-bar" hidden></div>
-
 <section class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
   <div class="wrap hero-in">
-    <div>
+    <div class="hero-text reveal">
+      <span class="eyebrow">PLASTIKA · 3D PRINTING</span>
       <h1 id="heroTitle">حوّل أفكارك لواقع</h1>
       <p id="heroSub">قطع ومجسمات مطبوعة بالطباعة ثلاثية الأبعاد، طابعات وفيلامنت بجميع الألوان.</p>
-      <div class="hero-tags" id="heroTags"><span>الدفع عند الاستلام</span><span>طلب عبر واتساب</span><span>طباعة حسب الطلب</span></div>
+      <div class="hero-cta">
+        <a class="btn pri lg" href="#shop">تسوّق المنتجات<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+        <a class="btn ghost lg" id="heroCustom" href="#custom">اطلب طباعة خاصة</a>
+      </div>
     </div>
-    <img src="logo.jpg" alt="" class="hero-logo" width="220" height="220">
+    <div class="hero-art reveal" aria-hidden="true">
+      <div class="bed">
+        <img src="logo.jpg" alt="" width="260" height="260">
+        <span class="float f1"><i></i><b id="statCount">—</b> منتج بالمتجر</span>
+        <span class="float f2"><i></i>الدفع عند الاستلام</span>
+      </div>
+    </div>
   </div>
 </section>
 
-<main class="wrap">
+<section class="wrap features reveal" id="features" aria-label="ليش بلاستيكة"></section>
+
+<section class="wrap featured" id="featuredSec" hidden>
+  <div class="sec-head"><div><span class="eyebrow">مختارات</span><h2>منتجات مميزة</h2></div></div>
+  <div class="rail" id="featured"></div>
+</section>
+
+<main class="wrap" id="shop">
+  <div class="sec-head"><div><span class="eyebrow">المتجر</span><h2>كل المنتجات <small class="num" id="shopCount"></small></h2></div></div>
   <div class="tools">
-    <input id="q" type="search" placeholder="ابحث عن قطعة..." aria-label="بحث">
-    <div id="cats" class="chips" role="tablist" aria-label="التصنيفات"></div>
+    <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="ابحث عن قطعة، لون، طابعة..." aria-label="بحث"></label>
+    <select id="sort" aria-label="الترتيب"><option value="">الترتيب: المميز أولاً</option><option value="low">السعر: من الأرخص</option><option value="high">السعر: من الأغلى</option></select>
   </div>
+  <div id="cats" class="chips" role="tablist" aria-label="التصنيفات"></div>
   <div id="grid" class="grid" aria-live="polite"></div>
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <p><b>بلاستيكة</b> · طباعة ثلاثية الأبعاد · طابعات · فيلامنت</p>
-    <p>للطلب والاستفسار: <a id="footPhone" class="num" href="https://wa.me/963992246408">0992246408</a></p>
+<section class="wrap" id="custom">
+  <div class="cta reveal">
+    <div><span class="eyebrow">طباعة حسب الطلب</span><h2>عندك فكرة أو تصميم؟</h2><p>ابعتلنا صورة أو ملف أو حتى فكرة، ومنتواصل معك بالسعر والموعد.</p></div>
+    <a class="btn wa lg" id="customWa" href="#" target="_blank" rel="noopener">احكينا على واتساب</a>
   </div>
+</section>
+
+<footer class="foot" id="contact">
+  <div class="wrap foot-in">
+    <div class="foot-brand"><img src="icon-192.png" alt="" width="48" height="48"><div><b>بلاستيكة</b><p>طباعة ثلاثية الأبعاد · طابعات · فيلامنت</p></div></div>
+    <div class="foot-col"><h3>تواصل</h3><a id="footPhone" class="num" href="https://wa.me/963992246408">0992246408</a><span>الطلب عبر واتساب والدفع عند الاستلام</span></div>
+    <div class="foot-col"><h3>المتجر</h3><a href="#shop">المنتجات</a><a href="#custom">طباعة حسب الطلب</a></div>
+  </div>
+  <div class="wrap foot-copy">© <span class="num" id="year">2026</span> بلاستيكة</div>
 </footer>
 
-<div id="bar" class="bar" hidden><button class="bar-in" data-act="openCart"><span id="barCount"></span><span id="barTotal"></span><b>عرض السلة</b></button></div>
+<div id="bar" class="bar" hidden><button class="bar-in" data-act="openCart"><span class="bar-l"><span class="bar-n num" id="barCount"></span>السلة</span><span id="barTotal"></span><b>إتمام الطلب<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></b></button></div>
 
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>

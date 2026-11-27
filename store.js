@@ -16,7 +16,7 @@ const store = {
 };
 let cat = { products: [], stock: {}, rate: 0, settings: {}, store: {} };
 let cart = store.get('plastika-cart', {});
-const ui = { cat: '', q: '', loading: true, error: false };
+const ui = { cat: '', q: '', sort: '', loading: true, error: false };
 
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); };
 const phone = () => cat.store.phone || cat.settings.phone || '0992246408';
@@ -27,6 +27,18 @@ const step = () => +cat.settings.roundStep || 10;
 // Prices are kept in dollars; customers see lira at today's rate, rounded to the smallest note.
 const sypOf = v => (cat.rate ? Math.round(v * cat.rate / step()) * step() : null);
 const priceHtml = v => { const s = sypOf(v); return s != null ? `<b class="num">${num(s)} ${esc(lira())}</b><small class="num">${num(v)} ${esc(usd())}</small>` : `<b class="num">${num(v)} ${esc(usd())}</b>`; };
+const ICON = {
+  cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.2 11.2a1.5 1.5 0 001.5 1.2h8.6a1.5 1.5 0 001.5-1.1L21 8H6.1"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17.5" cy="20" r="1.2"/></svg>',
+  cash: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l1.3-3.6A7.5 7.5 0 1112 19.5a7.6 7.6 0 01-3.8-1z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  truck: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>'
+};
+// Picks an icon that matches what a feature line talks about.
+const featIcon = t => /دفع|كاش|استلام/.test(t) ? ICON.cash : /واتس|طلب عبر|تواصل/.test(t) ? ICON.chat : /توصيل|شحن/.test(t) ? ICON.truck : /طباع|تصميم|حسب الطلب/.test(t) ? ICON.layers : ICON.star;
+const waLink = text => `https://wa.me/${waNum(phone())}${text ? '?text=' + encodeURIComponent(text) : ''}`;
 const byId = id => cat.products.find(p => p.id === id);
 // Every photo of a product, the main one first.
 const photos = p => [...new Set([p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean))];
@@ -48,7 +60,7 @@ async function loadCatalog() {
     Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; });
     store.set('plastika-cart', cart);
     $('#footPhone').textContent = phone();
-    $('#footPhone').href = 'https://wa.me/' + waNum(phone());
+    $('#footPhone').href = waLink();
   } catch (e) { ui.error = true; }
   ui.loading = false; render();
 }
@@ -56,40 +68,51 @@ async function loadCatalog() {
 function stepper(id, cls = 'step') {
   const q = cart[id] || 0;
   return q ? `<div class="${cls}"><button data-act="inc" data-id="${esc(id)}" aria-label="زيادة">+</button><span class="num">${q}</span><button data-act="dec" data-id="${esc(id)}" aria-label="إنقاص">−</button></div>`
-    : `<button class="add" data-act="inc" data-id="${esc(id)}">أضف للسلة</button>`;
+    : `<button class="add" data-act="inc" data-id="${esc(id)}">${ICON.cart}أضف للسلة</button>`;
 }
 function pic(p) {
-  const u = photos(p)[0];
-  return u ? `<img src="${esc(u)}" alt="${esc(p.name)}" loading="lazy">` : `<div class="ph"><img src="icon-192.png" alt=""></div>`;
+  const [a, b] = photos(p);
+  return a ? `<img src="${esc(a)}" alt="${esc(p.name)}" loading="lazy">${b ? `<img class="alt" src="${esc(b)}" alt="" loading="lazy">` : ''}` : `<div class="ph"><img src="icon-192.png" alt=""></div>`;
 }
 // The texts the partners set from the admin page; the built-in ones stay when nothing is set.
 function showStore() {
   const S = cat.store;
   if (S.title) $('#heroTitle').textContent = S.title;
   if (S.subtitle) $('#heroSub').textContent = S.subtitle;
-  if (Array.isArray(S.tags) && S.tags.length) $('#heroTags').innerHTML = S.tags.map(t => `<span>${esc(t)}</span>`).join('');
+  const tags = Array.isArray(S.tags) && S.tags.length ? S.tags : ['الدفع عند الاستلام', 'طلب عبر واتساب', 'طباعة حسب الطلب'];
+  $('#features').innerHTML = tags.slice(0, 4).map(t => `<div class="feat"><span>${featIcon(t)}</span>${esc(t)}</div>`).join('');
   $('#notice').hidden = !S.notice;
   $('#notice').textContent = S.notice || '';
+  $('#statCount').textContent = cat.products.length;
+  $('#topWa').href = waLink();
+  $('#customWa').href = waLink(`مرحبا ${cat.settings.company || 'بلاستيكة'}، بدي اطبع قطعة حسب الطلب:`);
 }
 function badge(p) {
   const a = avail(p);
-  return (p.featured ? '<span class="badge star">مميز</span>' : '') + (a == null ? '' : a ? '<span class="badge">متوفر</span>' : '<span class="badge order">حسب الطلب</span>');
+  return `<span class="badges">${a == null ? '<span></span>' : a ? '<span class="badge">متوفر</span>' : '<span class="badge order">حسب الطلب</span>'}${p.featured ? '<span class="badge star">مميز</span>' : ''}</span>`;
 }
+const card = p => `<article class="card">
+    <button class="pic" data-act="view" data-id="${esc(p.id)}" aria-label="تفاصيل ${esc(p.name)}">${pic(p)}${badge(p)}</button>
+    <div class="body">${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}<h3>${esc(p.name)}</h3><div class="price">${priceHtml(p.price)}</div><div data-slot="${esc(p.id)}">${stepper(p.id)}</div></div>
+  </article>`;
 
 function render() {
-  const cats = [...new Set(cat.products.map(p => p.category).filter(Boolean))];
-  $('#cats').innerHTML = cats.length > 1 ? ['', ...cats].map(c => `<button class="chip ${ui.cat === c ? 'on' : ''}" data-act="cat" data-c="${esc(c)}" role="tab" aria-selected="${ui.cat === c}">${c ? esc(c) : 'الكل'}</button>`).join('') : '';
+  const all = cat.products, count = c => all.filter(p => p.category === c).length;
+  const cats = [...new Set(all.map(p => p.category).filter(Boolean))];
+  $('#cats').innerHTML = cats.length > 1 ? ['', ...cats].map(c => `<button class="chip ${ui.cat === c ? 'on' : ''}" data-act="cat" data-c="${esc(c)}" role="tab" aria-selected="${ui.cat === c}">${c ? esc(c) : 'الكل'}<small class="num">${c ? count(c) : all.length}</small></button>`).join('') : '';
   const q = ui.q.trim().toLowerCase();
-  const list = cat.products.filter(p => (!ui.cat || p.category === ui.cat) && (!q || (p.name + ' ' + (p.desc || '')).toLowerCase().includes(q)));
+  const list = all.filter(p => (!ui.cat || p.category === ui.cat) && (!q || (p.name + ' ' + (p.desc || '') + ' ' + (p.category || '')).toLowerCase().includes(q)));
+  if (ui.sort) list.sort((a, b) => (ui.sort === 'low' ? 1 : -1) * (a.price - b.price));
+  const feat = all.filter(p => p.featured);
+  $('#featuredSec').hidden = ui.loading || feat.length < 2;
+  $('#featured').innerHTML = feat.length >= 2 ? feat.map(card).join('') : '';
+  $('#shopCount').textContent = ui.loading || ui.error ? '' : `(${list.length})`;
   const grid = $('#grid');
   if (ui.loading) grid.innerHTML = Array.from({ length: 8 }, () => '<div class="sk"></div>').join('');
-  else if (ui.error) grid.innerHTML = `<div class="state"><p>ما قدرنا نحمّل المنتجات، تأكد من الإنترنت.</p><button class="btn pri" data-act="retry">إعادة المحاولة</button> <a class="btn wa" href="https://wa.me/${waNum(phone())}">راسلنا واتساب</a></div>`;
-  else if (!cat.products.length) grid.innerHTML = `<div class="state"><p>المنتجات رح تنزل قريباً. لأي طلب راسلنا واتساب.</p><a class="btn wa" href="https://wa.me/${waNum(phone())}">راسلنا واتساب</a></div>`;
-  else if (!list.length) grid.innerHTML = '<div class="state">ما في نتائج</div>';
-  else grid.innerHTML = list.map(p => `<article class="card">
-    <button class="pic" data-act="view" data-id="${esc(p.id)}" aria-label="تفاصيل ${esc(p.name)}">${pic(p)}${badge(p)}</button>
-    <div class="body"><h3>${esc(p.name)}</h3><div class="price">${priceHtml(p.price)}</div><div data-slot="${esc(p.id)}">${stepper(p.id)}</div></div>
-  </article>`).join('');
+  else if (ui.error) grid.innerHTML = `<div class="state"><p>ما قدرنا نحمّل المنتجات، تأكد من الإنترنت.</p><button class="btn pri" data-act="retry">إعادة المحاولة</button><a class="btn wa" href="${waLink()}">راسلنا واتساب</a></div>`;
+  else if (!all.length) grid.innerHTML = `<div class="state"><p>المنتجات رح تنزل قريباً. لأي طلب راسلنا واتساب.</p><a class="btn wa" href="${waLink()}">راسلنا واتساب</a></div>`;
+  else if (!list.length) grid.innerHTML = '<div class="state">ما في نتائج، جرّب كلمة تانية.</div>';
+  else grid.innerHTML = list.map(card).join('');
   renderBar();
 }
 
@@ -103,8 +126,8 @@ function renderBar() {
   const t = totals();
   $('#bar').hidden = !t.count;
   $('#cartCount').hidden = !t.count;
-  $('#cartCount').textContent = t.count;
-  $('#barCount').textContent = `${t.count} قطعة`;
+  if ($('#cartCount').textContent !== String(t.count)) { const c = $('#cartCount'); c.textContent = t.count; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+  $('#barCount').textContent = t.count;
   $('#barTotal').innerHTML = `<span class="num">${totalHtml(t)}</span>`;
 }
 
@@ -125,25 +148,36 @@ function modal(title, body, kind) {
 function openProduct(id) {
   const p = byId(id);
   if (!p) return;
-  const a = avail(p);
-  const ph = photos(p);
-  modal(esc(p.name), `${ph.length ? `<img class="dimg" id="dimg" src="${esc(ph[0])}" alt="${esc(p.name)}">` : ''}
-    ${ph.length > 1 ? `<div class="thumbs">${ph.map((u, i) => `<button class="${i ? '' : 'on'}" data-act="photo" data-u="${esc(u)}" aria-label="صورة ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
-    <div class="price" style="margin-bottom:8px">${priceHtml(p.price)}</div>
-    ${a == null ? '' : `<p class="hint">${a ? 'متوفر وجاهز للتسليم' : 'يُطبع حسب الطلب، منتواصل معك بموعد التسليم'}</p>`}
+  const a = avail(p), ph = photos(p);
+  modal(esc(p.name), `<div class="pd"><div class="gal">
+    <div class="slides-w"><div class="slides" id="slides">${ph.length ? ph.map(u => `<img src="${esc(u)}" alt="${esc(p.name)}">`).join('') : '<div class="ph"><img src="icon-192.png" alt=""></div>'}</div>
+    ${ph.length > 1 ? `<div class="dots" id="dots">${ph.map((u, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>
+    ${ph.length > 1 ? `<div class="thumbs" id="thumbs">${ph.map((u, i) => `<button class="${i ? '' : 'on'}" data-act="photo" data-i="${i}" aria-label="صورة ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+    </div><div class="pd-info">
+    ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}<h3>${esc(p.name)}</h3>
+    <div class="price">${priceHtml(p.price)}</div>
+    ${a == null ? '' : `<div class="pill ${a ? '' : 'order'}"><i></i>${a ? 'متوفر وجاهز للتسليم' : 'يُطبع حسب الطلب، منتواصل معك بموعد التسليم'}</div>`}
     ${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}
-    <div data-slot="${esc(p.id)}">${stepper(p.id)}</div>`, 'product');
+    <div class="pd-buy"><div data-slot="${esc(p.id)}">${stepper(p.id)}</div>
+    <a class="ask" href="${waLink(`مرحبا، عندي سؤال عن «${p.name}»`)}" target="_blank" rel="noopener">عندك سؤال عن هالمنتج؟ اسألنا على واتساب</a></div>
+    </div></div>`, 'product');
+  // Keeps the dots and thumbnails in step with swiping.
+  const sl = $('#slides');
+  if (ph.length > 1) sl.addEventListener('scroll', () => {
+    const i = Math.round(Math.abs(sl.scrollLeft) / sl.clientWidth);
+    document.querySelectorAll('#dots i, #thumbs button').forEach(el => el.classList.toggle('on', +[...el.parentNode.children].indexOf(el) === i));
+  }, { passive: true });
 }
 
 function openCart(keepForm) {
   const t = totals(), saved = store.get('plastika-customer', {});
   const prev = keepForm && $('#of') ? Object.fromEntries(new FormData($('#of')).entries()) : null;
   const v = prev || saved;
-  if (!t.count) return modal('السلة', '<div class="state" style="padding:30px 0">السلة فاضية</div>', 'cart');
+  if (!t.count) return modal('السلة', `<div class="empty-cart">${ICON.bag}<p>السلة فاضية</p><button class="btn pri" data-act="close">تصفّح المنتجات</button></div>`, 'cart');
   modal('السلة', `${Object.entries(cart).map(([id, q]) => { const p = byId(id); if (!p) return ''; const s = sypOf(p.price);
-    return `<div class="line">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<div class="thumb"></div>'}<div><h3>${esc(p.name)}</h3><small class="num">${s != null ? num(s * q) + ' ' + esc(lira()) : num(p.price * q) + ' ' + esc(usd())}</small></div>${stepper(id)}</div>`; }).join('')}
+    return `<div class="line">${photos(p)[0] ? `<img src="${esc(photos(p)[0])}" alt="">` : '<div class="thumb"></div>'}<div><h3>${esc(p.name)}</h3><small class="num">${s != null ? num(s * q) + ' ' + esc(lira()) : num(p.price * q) + ' ' + esc(usd())}</small></div>${stepper(id)}</div>`; }).join('')}
     <div class="totals"><div class="big"><span>الإجمالي</span><span class="num">${totalHtml(t)}</span></div>${t.syp != null ? `<div class="hint"><span>بالدولار</span><span class="num">${num(t.usd)} ${esc(usd())}</span></div>` : ''}</div>
-    <form id="of" novalidate>
+    <form id="of" novalidate><h3 class="form-h">معلومات التوصيل</h3>
       <label class="f">الاسم<input name="name" autocomplete="name" required maxlength="80" value="${esc(v.name || '')}"></label>
       <label class="f">رقم الموبايل<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" dir="ltr" placeholder="09xxxxxxxx" value="${esc(v.phone || '')}"></label>
       <label class="f">العنوان (المدينة والمنطقة)<input name="address" autocomplete="street-address" maxlength="300" value="${esc(v.address || '')}"></label>
@@ -183,11 +217,17 @@ const A = {
   openCart: () => openCart(),
   close: () => dlg.close(),
   cat: d => { ui.cat = d.c; render(); },
+  sort: () => {},
   retry: () => loadCatalog(),
-  photo: (d, el) => { $('#dimg').src = d.u; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); }
+  photo: d => { const sl = $('#slides'); sl.scrollTo({ left: -sl.clientWidth * +d.i * (getComputedStyle(sl).direction === 'rtl' ? 1 : -1), behavior: 'smooth' }); }
 };
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) A[el.dataset.act](el.dataset, el); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'of') sendOrder(e.target); });
 $('#q').addEventListener('input', e => { ui.q = e.target.value; render(); });
+$('#sort').addEventListener('change', e => { ui.sort = e.target.value; render(); });
+$('#year').textContent = new Date().getFullYear();
+// Sections fade in as they scroll into view.
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 }) : null;
+document.querySelectorAll('.reveal').forEach(el => (io ? io.observe(el) : el.classList.add('in')));
 loadCatalog();

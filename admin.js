@@ -151,7 +151,7 @@ const V = {
     const S = db.store, r = rate(), last = [...db.rates].sort((a, b) => b.date.localeCompare(a.date))[0];
     return `<div class="head"><h1>إعدادات المتجر</h1></div>
     <form id="ratef" class="panel"><h2>سعر الصرف</h2><p class="hint">${last ? `آخر سعر: <b class="num">1 ${esc(usd())} = ${num(last.rate)} ${esc(lira())}</b> بتاريخ <span class="num">${esc(last.date)}</span>` : 'ما في سعر مسجل'}. هاد نفس سعر برنامج الحسابات، وبيتحدث هونيك كمان.</p>
-    <div class="grid2"><label class="f">سعر 1 ${esc(usd())} بالليرة اليوم<input name="rate" type="number" step="any" inputmode="decimal" value="${r || ''}" dir="ltr"></label><button class="btn pri">حفظ السعر</button></div></form>
+    <div class="grid2"><label class="f">سعر 1 ${esc(usd())} بالليرة اليوم<input name="rate" type="number" lang="en" step="any" inputmode="decimal" value="${r || ''}" dir="ltr"></label><button class="btn pri">حفظ السعر</button></div></form>
     <form id="storef" class="panel"><h2>واجهة المتجر</h2>
     <label class="f">العنوان الكبير<input name="title" maxlength="80" value="${esc(S.title)}"></label>
     <label class="f">الجملة تحت العنوان<textarea name="subtitle" maxlength="300">${esc(S.subtitle)}</textarea></label>
@@ -174,8 +174,8 @@ function edit(id) {
   dlg.innerHTML = `<form id="pf" novalidate><div class="dh"><h2>${p ? 'تعديل منتج' : 'منتج جديد'}</h2><button type="button" class="x" data-act="close" aria-label="إغلاق">×</button></div><div class="db">
   <label class="f">اسم المنتج<input name="name" required maxlength="120" value="${esc(p ? p.name : '')}"></label>
   <div class="grid2"><label class="f">التصنيف<select name="category">${opt(CATS, p ? p.category : CATS[0])}</select></label><label class="f">الوحدة<select name="unit">${opt(UNITS, p ? p.unit : UNITS[0])}</select></label></div>
-  <div class="grid3"><label class="f">سعر المفرق (بالمتجر)<input name="retail" type="number" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? +p.retail || 0 : ''}"></label>
-  <label class="f">سعر الجملة<input name="wholesale" type="number" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? +p.wholesale || 0 : ''}"></label>
+  <div class="grid3"><label class="f">سعر المفرق (بالمتجر)<input name="retail" type="number" lang="en" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? r2(p.retail) : ''}"></label>
+  <label class="f">سعر الجملة<input name="wholesale" type="number" lang="en" step="any" min="0" inputmode="decimal" dir="ltr" value="${p ? r2(p.wholesale) : ''}"></label>
   <label class="f">العملة<select name="cur"><option value="usd">دولار ${esc(usd())}</option>${rate() ? `<option value="syp">ليرة ${esc(lira())}</option>` : ''}</select></label></div>
   <p class="hint" id="pprev"></p>
   <label class="f">الوصف بالمتجر (اختياري)<textarea name="storeDesc" maxlength="800">${esc(p ? p.storeDesc : '')}</textarea></label>
