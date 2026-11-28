@@ -245,19 +245,41 @@ function preview() {
   if (sy && el.dataset.syp && +el.dataset.syp === v) return ($('#pprev').textContent = `يعني ${num(el.dataset.usd)} ${usd()}`);
   $('#pprev').textContent = !v ? '' : sy ? `يعني ${num(r2(v / rate()))} ${usd()} (السعر بينحفظ بالدولار وبيتحول على سعر الصرف)` : rate() ? `بيطلع بالمتجر ${sypTxt(v)}` : '';
 }
+// Opens any photo the browser can show; some phones' formats only open through an <img>.
+async function decode(file) {
+  try { return await createImageBitmap(file); } catch (e) { /* try an <img> below */ }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+    return img;
+  } catch (e) { throw new Error(`ما قدرنا نفتح «${file.name}». جرّب صورة JPG أو PNG`); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
 // Shrinks a photo to at most 1200px and uploads it to the public product photos.
 async function upload(file) {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const bmp = await decode(file);
+  const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+  const k = Math.min(1, 1200 / Math.max(w, h));
   const cv = document.createElement('canvas');
-  cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); // transparent PNGs get a white background, not black
+  ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
   const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('ما قدرنا نجهّز الصورة، جرّب صورة أصغر');
   const name = `p-${uid()}.jpg`, t = await token();
   let r;
-  try { r = await fetch(`${API.url}/storage/v1/object/product-images/${name}`, { method: 'POST', headers: { apikey: API.key, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' }, body: blob }); }
+  // A plain upload (no overwrite): overwriting needs extra permissions the partners' accounts don't have.
+  try { r = await fetch(`${API.url}/storage/v1/object/product-images/${name}`, { method: 'POST', headers: { apikey: API.key, Authorization: 'Bearer ' + t, 'Content-Type': 'image/jpeg' }, body: blob }); }
   catch (e) { throw new Error('ما في اتصال، ما انرفعت الصورة'); }
-  if (!r.ok) throw new Error('ما انرفعت الصورة (' + r.status + ')');
+  if (!r.ok) {
+    const why = await r.text().catch(() => '');
+    if (/row-level security|Unauthorized/i.test(why)) throw new Error('حسابك ما إلو صلاحية يرفع صور، تأكد إنك داخل بنفس بريد برنامج الحسابات');
+    if (/bucket not found/i.test(why)) throw new Error('مكان الصور مو مجهز بقاعدة البيانات (store-setup.sql)');
+    if (r.status === 413 || /too large|size/i.test(why)) throw new Error('الصورة كبيرة كتير');
+    throw new Error(`ما انرفعت الصورة (${r.status}) ${why.slice(0, 120)}`);
+  }
   return `${API.url}/storage/v1/object/public/product-images/${name}`;
 }
 async function addPhotos(files) {
