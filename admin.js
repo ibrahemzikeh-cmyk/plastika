@@ -116,9 +116,11 @@ const I = {
   info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
   money: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>',
   store: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M10 20v-5h4v5"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  users: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M22 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg>',
   upload: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>'
 };
-const TABS = [['products', 'المنتجات', 'box'], ['orders', 'الطلبات', 'cart'], ['store', 'إعدادات المتجر', 'gear']];
+const TABS = [['products', 'المنتجات', 'box'], ['orders', 'الطلبات', 'cart'], ['visitors', 'الزوار', 'chart'], ['store', 'إعدادات المتجر', 'gear']];
 const newOrders = () => (orders || []).filter(o => o.status === 'new').length;
 const brand = `<a class="brand" href="admin.html"><img src="icon-192.png" alt="شعار بلاستيكة" width="40" height="40"><span><b>بلاستيكة</b><small>ADMIN</small></span></a>`;
 function render() {
@@ -178,6 +180,22 @@ const V = {
       <div class="oitems">${(o.items || []).map(i => `<div><span>${esc(i.name)}</span><span class="num">× ${num(i.qty)}</span></div>`).join('')}</div>
       ${o.note ? `<p class="onote">ملاحظة: ${esc(o.note)}</p>` : ''}
       <div class="btns"><a class="btn wa" href="https://wa.me/${waNum(o.phone)}" target="_blank" rel="noopener">واتساب الزبون</a>${o.status === 'new' ? `<button class="btn" data-act="orderStatus" data-s="done" data-id="${esc(o.id)}">تمّ</button><button class="btn danger" data-act="orderStatus" data-s="cancelled" data-id="${esc(o.id)}">إلغاء</button>` : `<button class="btn" data-act="orderStatus" data-s="new" data-id="${esc(o.id)}">إرجاع لجديد</button>`}</div></div>`; }).join('') || `<div class="state">${ui.ofilter === 'new' ? 'ما في طلبات جديدة' : 'ما في طلبات لسا'}</div>`}</div>`;
+  },
+
+  visitors() {
+    if (!stats) { loadStats(); return '<div class="state">جاري تحميل الإحصائيات...</div>'; }
+    const head = `<div class="ph"><div><h1>الزوار</h1><p>مين عم يفوت على المتجر وشو عم يتفرج.</p></div><button class="btn" data-act="statsRefresh">تحديث</button></div>`;
+    if (stats.missing) return head + `<div class="notice">${I.info}<span>عدّاد الزوار لسا مو مشغّل. شغّل ملف <b>store-stats.sql</b> مرة وحدة بـSupabase، وبعدين الزوار بيبلّشوا ينعدّوا من أول زيارة.</span></div>`;
+    if (stats.error) return head + `<div class="state"><p>${esc(stats.error)}</p><button class="btn pri" data-act="statsRefresh">إعادة المحاولة</button></div>`;
+    const S = stats, card = (icon, val, label, cls = '') => `<div class="stat ${cls}"><span>${icon}</span><div><b class="num">${num(val)}</b><small>${label}</small></div></div>`;
+    const pname = id => (db.products.find(p => p.id === id) || {}).name || 'منتج محذوف';
+    const maxP = Math.max(1, ...S.products.map(x => x.n)), maxR = Math.max(1, ...refsMerged(S.refs).map(x => x.n));
+    const bars = (list, label, max) => list.map(x => `<div class="hbar"><span class="hl">${esc(label(x))}</span><span class="ht"><i style="width:${Math.max(4, x.n / max * 100)}%"></i></span><b class="num">${num(x.n)}</b></div>`).join('');
+    return head + `<div class="stats">${card(I.eye, S.today, 'زوار اليوم', 'good')}${card(I.users, S.week, 'آخر 7 أيام')}${card(I.users, S.month, 'آخر 30 يوم')}${card(I.box, S.views, 'مشاهدة منتجات (30 يوم)')}</div>
+    <div class="panel"><h2>${I.chart}الزوار يوم بيوم</h2><p class="hint">آخر 14 يوم · كل زائر بينعدّ مرة باليوم</p>${dayChart(S.days)}<p class="readout" id="readout">مرّق أو اضغط على أي يوم لتشوف رقمه</p></div>
+    <div class="cols"><div class="panel"><h2>${I.box}أكتر المنتجات مشاهدة</h2><p class="hint">آخر 30 يوم</p>${S.products.length ? bars(S.products, x => pname(x.id), maxP) : '<p class="hint">لسا ما حدا فتح منتج</p>'}</div>
+    <div class="panel"><h2>${I.ext}من وين إجوا الزوار</h2><p class="hint">آخر 30 يوم</p>${S.refs.length ? bars(refsMerged(S.refs), x => x.name, maxR) : '<p class="hint">لسا ما في زوار</p>'}</div></div>
+    <p class="hint">من أول ما انشغّل العداد: <b class="num">${num(S.total)}</b> زائر. ما منحفظ أي معلومة شخصية عن الزوار.</p>`;
   },
 
   store() {
@@ -314,6 +332,38 @@ async function saveProduct(f) {
   } catch (e) { err(e.message); btn.disabled = false; btn.textContent = 'حفظ'; }
 }
 
+// ---------- visitors ----------
+let stats = null;
+async function loadStats() {
+  if (loadStats.busy) return;
+  loadStats.busy = true;
+  try { stats = await api('/rest/v1/rpc/store_stats', { method: 'POST', body: '{}' }); if (!stats) stats = { error: 'هاد الحساب ما إلو صلاحية يشوف الإحصائيات' }; }
+  catch (e) { stats = /404/.test(e.message) ? { missing: true } : { error: e.message }; }
+  loadStats.busy = false;
+  if (!dlg.open && ui.tab === 'visitors') render();
+}
+const REFS = [[/instagram/, 'إنستغرام'], [/facebook|fb\./, 'فيسبوك'], [/whatsapp|wa\.me/, 'واتساب'], [/google/, 'جوجل'], [/tiktok/, 'تيك توك'], [/t\.co|twitter|x\.com/, 'تويتر'], [/telegram|t\.me/, 'تلغرام'], [/youtube/, 'يوتيوب']];
+// Instagram can arrive both as instagram.com and as ?utm_source=instagram; show it once.
+const refsMerged = list => { const m = {}; list.forEach(x => { const n = refName(x.ref); m[n] = (m[n] || 0) + x.n; }); return Object.entries(m).map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n); };
+const refName = r => (r === 'direct' ? 'فتحوا الرابط مباشرة' : (REFS.find(([re]) => re.test(r)) || [0, r])[1]);
+// One series (visitors per day): orange bars, oldest on the right to match right-to-left reading.
+function dayChart(days) {
+  const W = 700, H = 210, top = 22, bottom = 30, h = H - top - bottom, n = days.length || 1, slot = W / n, bw = Math.min(26, slot - 10);
+  const max = Math.max(1, ...days.map(d => d.n)), step = max <= 5 ? 1 : Math.ceil(max / 4);
+  const ticks = []; for (let v = 0; v <= max; v += step) ticks.push(v);
+  const y = v => top + h - v / Math.max(max, ticks[ticks.length - 1]) * h;
+  const MON = ['ك2', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'ت1', 'ت2', 'ك1'];
+  return `<svg class="dchart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="عدد الزوار بآخر ${n} يوم">
+  ${ticks.map(v => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${W}" y="${y(v) - 4}" class="ax" text-anchor="end">${v}</text>`).join('')}
+  ${days.map((d, i) => { const x = W - (i + 1) * slot + (slot - bw) / 2, yy = y(d.n), bh = top + h - yy, r = Math.min(4, bh);
+    const [, m, dd] = d.day.split('-'), label = `${+dd} ${MON[+m - 1]}`, today = i === n - 1;
+    return `<g class="bar ${today ? 'today' : ''}" data-act="readout" data-t="${esc(label)}: ${d.n} زائر">${d.n ? `<path d="M${x},${top + h} V${yy + r} Q${x},${yy} ${x + r},${yy} H${x + bw - r} Q${x + bw},${yy} ${x + bw},${yy + r} V${top + h} Z"/>` : ''}
+    ${d.n && (d.n === max || today) ? `<text x="${x + bw / 2}" y="${yy - 6}" class="val" text-anchor="middle">${d.n}</text>` : ''}
+    ${i % 2 === (n - 1) % 2 ? `<text x="${x + bw / 2}" y="${H - 8}" class="ax" text-anchor="middle">${today ? 'اليوم' : +dd}</text>` : ''}
+    <rect class="hit" x="${W - (i + 1) * slot}" y="0" width="${slot}" height="${H}"><title>${esc(label)}: ${d.n} زائر</title></rect></g>`; }).join('')}
+  <line x1="0" x2="${W}" y1="${top + h}" y2="${top + h}" class="base"/></svg>`;
+}
+
 // ---------- orders ----------
 async function loadOrders() {
   if (loadOrders.busy) return;
@@ -343,6 +393,8 @@ const A = {
   mainPhoto(d) { const [u] = ed.images.splice(+d.i, 1); ed.images.unshift(u); drawPhotos(); },
   rmPhoto(d) { if (confirm('حذف هالصورة من المنتج؟')) { ed.images.splice(+d.i, 1); drawPhotos(); } },
   ordersRefresh() { orders = null; render(); },
+  statsRefresh() { stats = null; render(); },
+  readout(d) { const r = $('#readout'); if (r) r.textContent = d.t; },
   async orderStatus(d) {
     if (d.s === 'cancelled' && !confirm('إلغاء هاد الطلب؟')) return;
     try {
@@ -381,6 +433,7 @@ document.addEventListener('change', e => {
   }
 });
 dlg.addEventListener('close', () => { ed = null; });
+document.addEventListener('mouseover', e => { const g = e.target.closest && e.target.closest('[data-act="readout"]'); if (g) A.readout(g.dataset); });
 // Photos can also be dragged onto the editor from the computer.
 ['dragover', 'dragleave', 'drop'].forEach(t => dlg.addEventListener(t, e => {
   const d = e.target.closest && e.target.closest('#drop');

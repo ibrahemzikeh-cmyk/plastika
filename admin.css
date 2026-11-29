@@ -194,3 +194,21 @@ body.admin dialog { width: min(600px, calc(100vw - 24px)); }
 .df .btn { flex: 1; }
 .df .btn.pri { flex: 2; }
 .df .btn:disabled { opacity: .6; }
+
+/* visitors */
+.btab { grid-template-columns: repeat(4, 1fr); }
+.dchart { width: 100%; height: auto; display: block; margin-top: 6px; stroke: none; fill: none; direction: ltr; overflow: visible; }
+.dchart text { stroke: none; }
+.dchart .grid { stroke: var(--line); stroke-width: 1; }
+.dchart .base { stroke: var(--line2); stroke-width: 1; }
+.dchart .ax { fill: var(--muted); font-size: 13px; font-family: "Segoe UI", Tahoma, sans-serif; }
+.dchart .val { fill: var(--text); font-size: 14px; font-weight: 700; font-family: "Segoe UI", Tahoma, sans-serif; }
+.dchart .bar path { fill: var(--orange); opacity: .75; transition: opacity .15s; }
+.dchart .bar.today path, .dchart .bar:hover path { opacity: 1; }
+.dchart .hit { fill: transparent; cursor: pointer; }
+.readout { margin: 6px 0 0; color: var(--muted); font-size: .86rem; min-height: 1.4em; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 10px; align-items: center; padding: 6px 0; font-size: .9rem; }
+.hbar .hl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbar .ht { height: 10px; border-radius: 5px; background: var(--surface2); overflow: hidden; }
+.hbar .ht i { display: block; height: 100%; border-radius: 5px; background: var(--orange); }
+.hbar b { min-width: 28px; text-align: end; }

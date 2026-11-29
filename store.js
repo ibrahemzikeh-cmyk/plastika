@@ -50,6 +50,20 @@ async function call(path, opts = {}) {
   return r.status === 204 || r.status === 201 ? null : r.json();
 }
 
+// Visitor count for the admin page: a random id on this device, one visit per browser session and one view per product.
+const VID = store.get('plastika-vid', '') || (() => { const v = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('plastika-vid', v); return v; })();
+const seen = (() => { try { return JSON.parse(sessionStorage.getItem('plastika-seen')) || {}; } catch (e) { return {}; } })();
+function track(kind, productId) {
+  const key = kind + ':' + (productId || '');
+  if (seen[key]) return;
+  seen[key] = 1;
+  try { sessionStorage.setItem('plastika-seen', JSON.stringify(seen)); } catch (e) { /* private mode */ }
+  const q = new URLSearchParams(location.search);
+  let ref = q.get('utm_source') || q.get('src') || '';
+  if (!ref && document.referrer) try { const h = new URL(document.referrer).hostname.replace(/^(www|m|l|lm)\./, ''); if (h !== location.hostname) ref = h; } catch (e) { /* bad referrer */ }
+  call('/rest/v1/visits', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ visitor: VID, kind, product_id: productId || null, ref: ref.slice(0, 60) || null }) }).catch(() => {});
+}
+
 async function loadCatalog() {
   ui.loading = true; ui.error = false; render();
   try {
@@ -149,6 +163,7 @@ function openProduct(id) {
   const p = byId(id);
   if (!p) return;
   const a = avail(p), ph = photos(p);
+  track('product', p.id);
   modal(esc(p.name), `<div class="pd"><div class="gal">
     <div class="slides-w"><div class="slides" id="slides">${ph.length ? ph.map(u => `<img src="${esc(u)}" alt="${esc(p.name)}">`).join('') : '<div class="ph"><img src="icon-192.png" alt=""></div>'}</div>
     ${ph.length > 1 ? `<div class="dots" id="dots">${ph.map((u, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>
@@ -231,3 +246,4 @@ $('#year').textContent = new Date().getFullYear();
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 }) : null;
 document.querySelectorAll('.reveal').forEach(el => (io ? io.observe(el) : el.classList.add('in')));
 loadCatalog();
+track('visit');
